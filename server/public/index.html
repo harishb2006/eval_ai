@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eval AI - Assignment Generator & Evaluator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main {
+            padding: 30px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1.1rem;
+            color: #6b7280;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #4f46e5;
+            border-bottom: 3px solid #4f46e5;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.success {
+            background: #f0f9ff;
+            border: 2px solid #0ea5e9;
+            color: #0c4a6e;
+        }
+
+        .result.error {
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+            color: #7f1d1d;
+        }
+
+        .assignment-display {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .assignment-display h3 {
+            color: #1e293b;
+            margin-bottom: 15px;
+        }
+
+        .assignment-display .section {
+            margin-bottom: 20px;
+        }
+
+        .assignment-display .section h4 {
+            color: #475569;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .assignment-display ul {
+            padding-left: 20px;
+        }
+
+        .assignment-display li {
+            margin-bottom: 5px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .container {
+                margin: 10px;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .file-upload {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        .file-upload:hover {
+            border-color: #4f46e5;
+        }
+
+        .file-upload.dragover {
+            border-color: #4f46e5;
+            background: #f0f9ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Eval AI</h1>
+            <p>AI-Powered Assignment Generator & Evaluator</p>
+        </div>
+
+        <div class="main">
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('generate')">Generate Assignment</button>
+                <button class="tab" onclick="showTab('submit')">Submit Assignment</button>
+                <button class="tab" onclick="showTab('evaluate')">Evaluate Submission</button>
+            </div>
+
+            <!-- Generate Assignment Tab -->
+            <div id="generate" class="tab-content active">
+                <h2>Generate Assignment</h2>
+                <form id="generateForm">
+                    <div class="grid">
+                        <div class="form-group">
+                            <label for="subject">Subject</label>
+                            <select id="subject" required>
+                                <option value="">Select Subject</option>
+                                <option value="Programming">Programming</option>
+                                <option value="Mathematics">Mathematics</option>
+                                <option value="Science">Science</option>
+                                <option value="Literature">Literature</option>
+                                <option value="History">History</option>
+                                <option value="Business">Business</option>
+                                <option value="Design">Design</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="difficulty">Difficulty</label>
+                            <select id="difficulty" required>
+                                <option value="">Select Difficulty</option>
+                                <option value="Beginner">Beginner</option>
+                                <option value="Intermediate">Intermediate</option>
+                                <option value="Advanced">Advanced</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="type">Assignment Type</label>
+                            <select id="type" required>
+                                <option value="">Select Type</option>
+                                <option value="Code">Code</option>
+                                <option value="Essay">Essay</option>
+                                <option value="Multiple Choice">Multiple Choice</option>
+                                <option value="Problem Solving">Problem Solving</option>
+                                <option value="Creative">Creative</option>
+                                <option value="Analysis">Analysis</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="codeLanguage">Programming Language (for Code assignments)</label>
+                            <select id="codeLanguage">
+                                <option value="">Select Language</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="python">Python</option>
+                                <option value="java">Java</option>
+                                <option value="cpp">C++</option>
+                                <option value="html">HTML</option>
+                                <option value="css">CSS</option>
+                                <option value="sql">SQL</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="topic">Topic/Focus Area</label>
+                        <input type="text" id="topic" placeholder="e.g., Arrays, Functions, World War II, etc.">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="additionalRequirements">Additional Requirements</label>
+                        <textarea id="additionalRequirements" placeholder="Any specific requirements or constraints..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="timeLimit">Time Limit (minutes)</label>
+                        <input type="number" id="timeLimit" min="5" max="300" value="60">
+                    </div>
+
+                    <button type="submit" class="btn">
+                        <span id="generateLoading" class="loading" style="display: none;"></span>
+                        Generate Assignment
+                    </button>
+                </form>
+
+                <div id="generateResult" class="result"></div>
+            </div>
+
+            <!-- Submit Assignment Tab -->
+            <div id="submit" class="tab-content">
+                <h2>Submit Assignment</h2>
+                <form id="submitForm">
+                    <div class="grid">
+                        <div class="form-group">
+                            <label for="assignmentId">Assignment ID</label>
+                            <input type="text" id="assignmentId" required placeholder="Enter assignment ID">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="studentName">Student Name</label>
+                            <input type="text" id="studentName" required placeholder="Enter your name">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="studentEmail">Email (optional)</label>
+                        <input type="email" id="studentEmail" placeholder="your.email@example.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contentText">Text Submission</label>
+                        <textarea id="contentText" placeholder="Write your answer here..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contentCode">Code Submission</label>
+                        <textarea id="contentCode" placeholder="Paste your code here..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contentLanguage">Programming Language</label>
+                        <input type="text" id="contentLanguage" placeholder="e.g., javascript, python">
+                    </div>
+
+                    <div class="form-group">
+                        <label>File Attachments</label>
+                        <div class="file-upload" onclick="document.getElementById('files').click()">
+                            <input type="file" id="files" multiple style="display: none;" accept="image/*,.pdf,.doc,.docx,.txt">
+                            <p>📁 Click to upload files or drag and drop</p>
+                            <p style="font-size: 0.9rem; color: #6b7280;">Images, PDFs, Documents (Max 5 files, 10MB each)</p>
+                        </div>
+                        <div id="fileList"></div>
+                    </div>
+
+                    <button type="submit" class="btn">
+                        <span id="submitLoading" class="loading" style="display: none;"></span>
+                        Submit Assignment
+                    </button>
+                </form>
+
+                <div id="submitResult" class="result"></div>
+            </div>
+
+            <!-- Evaluate Submission Tab -->
+            <div id="evaluate" class="tab-content">
+                <h2>Evaluate Submission</h2>
+                <form id="evaluateForm">
+                    <div class="form-group">
+                        <label for="submissionId">Submission ID</label>
+                        <input type="text" id="submissionId" required placeholder="Enter submission ID to evaluate">
+                    </div>
+
+                    <button type="submit" class="btn">
+                        <span id="evaluateLoading" class="loading" style="display: none;"></span>
+                        Evaluate with AI
+                    </button>
+                </form>
+
+                <div id="evaluateResult" class="result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+
+        // Tab functionality
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // Generate Assignment
+        document.getElementById('generateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loadingEl = document.getElementById('generateLoading');
+            const resultEl = document.getElementById('generateResult');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            
+            loadingEl.style.display = 'inline-block';
+            submitBtn.disabled = true;
+            resultEl.style.display = 'none';
+            
+            const formData = {
+                subject: document.getElementById('subject').value,
+                difficulty: document.getElementById('difficulty').value,
+                type: document.getElementById('type').value,
+                topic: document.getElementById('topic').value,
+                additionalRequirements: document.getElementById('additionalRequirements').value,
+                timeLimit: parseInt(document.getElementById('timeLimit').value),
+                codeLanguage: document.getElementById('codeLanguage').value
+            };
+            
+            // Remove empty fields
+            Object.keys(formData).forEach(key => {
+                if (!formData[key]) delete formData[key];
+            });
+            
+            try {
+                const response = await fetch(`${API_BASE}/assignments/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultEl.className = 'result success';
+                    resultEl.innerHTML = `
+                        <h3>✅ Assignment Generated Successfully!</h3>
+                        <p><strong>Assignment ID:</strong> ${data.data._id}</p>
+                        <div class="assignment-display">
+                            <h3>${data.data.title}</h3>
+                            <div class="section">
+                                <h4>Description:</h4>
+                                <p>${data.data.description}</p>
+                            </div>
+                            <div class="section">
+                                <h4>Requirements:</h4>
+                                <ul>
+                                    ${data.data.requirements?.map(req => `<li>${req}</li>`).join('') || '<li>No specific requirements</li>'}
+                                </ul>
+                            </div>
+                            <div class="section">
+                                <h4>Hints:</h4>
+                                <ul>
+                                    ${data.data.hints?.map(hint => `<li>${hint}</li>`).join('') || '<li>No hints provided</li>'}
+                                </ul>
+                            </div>
+                            <div class="section">
+                                <h4>Expected Output:</h4>
+                                <p>${data.data.expectedOutput || 'Not specified'}</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultEl.className = 'result error';
+                    resultEl.innerHTML = `<h3>❌ Error</h3><p>${data.message}</p>`;
+                }
+                
+                resultEl.style.display = 'block';
+            } catch (error) {
+                resultEl.className = 'result error';
+                resultEl.innerHTML = `<h3>❌ Network Error</h3><p>Failed to connect to server. Make sure the backend is running.</p>`;
+                resultEl.style.display = 'block';
+            }
+            
+            loadingEl.style.display = 'none';
+            submitBtn.disabled = false;
+        });
+
+        // Submit Assignment
+        document.getElementById('submitForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loadingEl = document.getElementById('submitLoading');
+            const resultEl = document.getElementById('submitResult');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            
+            loadingEl.style.display = 'inline-block';
+            submitBtn.disabled = true;
+            resultEl.style.display = 'none';
+            
+            const formData = new FormData();
+            formData.append('assignmentId', document.getElementById('assignmentId').value);
+            formData.append('studentName', document.getElementById('studentName').value);
+            formData.append('studentEmail', document.getElementById('studentEmail').value);
+            
+            const content = {};
+            if (document.getElementById('contentText').value) {
+                content.text = document.getElementById('contentText').value;
+            }
+            if (document.getElementById('contentCode').value) {
+                content.code = document.getElementById('contentCode').value;
+                content.language = document.getElementById('contentLanguage').value;
+            }
+            
+            formData.append('content', JSON.stringify(content));
+            
+            // Add files
+            const files = document.getElementById('files').files;
+            for (let i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/submissions`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultEl.className = 'result success';
+                    resultEl.innerHTML = `
+                        <h3>✅ Assignment Submitted Successfully!</h3>
+                        <p><strong>Submission ID:</strong> ${data.data._id}</p>
+                        <p>Your assignment has been submitted and is ready for evaluation.</p>
+                    `;
+                } else {
+                    resultEl.className = 'result error';
+                    resultEl.innerHTML = `<h3>❌ Error</h3><p>${data.message}</p>`;
+                }
+                
+                resultEl.style.display = 'block';
+            } catch (error) {
+                resultEl.className = 'result error';
+                resultEl.innerHTML = `<h3>❌ Network Error</h3><p>Failed to connect to server.</p>`;
+                resultEl.style.display = 'block';
+            }
+            
+            loadingEl.style.display = 'none';
+            submitBtn.disabled = false;
+        });
+
+        // Evaluate Submission
+        document.getElementById('evaluateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loadingEl = document.getElementById('evaluateLoading');
+            const resultEl = document.getElementById('evaluateResult');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            
+            loadingEl.style.display = 'inline-block';
+            submitBtn.disabled = true;
+            resultEl.style.display = 'none';
+            
+            const submissionId = document.getElementById('submissionId').value;
+            
+            try {
+                const response = await fetch(`${API_BASE}/submissions/${submissionId}/evaluate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const evaluation = data.data.evaluation;
+                    resultEl.className = 'result success';
+                    resultEl.innerHTML = `
+                        <h3>✅ Evaluation Complete!</h3>
+                        <div class="assignment-display">
+                            <h3>Evaluation Results</h3>
+                            <div class="section">
+                                <h4>Score: ${evaluation.score}/100</h4>
+                                <p><strong>Overall Feedback:</strong> ${evaluation.feedback}</p>
+                            </div>
+                            <div class="section">
+                                <h4>Strengths:</h4>
+                                <ul>
+                                    ${evaluation.strengths?.map(strength => `<li>${strength}</li>`).join('') || '<li>No strengths identified</li>'}
+                                </ul>
+                            </div>
+                            <div class="section">
+                                <h4>Areas for Improvement:</h4>
+                                <ul>
+                                    ${evaluation.improvements?.map(improvement => `<li>${improvement}</li>`).join('') || '<li>No improvements suggested</li>'}
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultEl.className = 'result error';
+                    resultEl.innerHTML = `<h3>❌ Error</h3><p>${data.message}</p>`;
+                }
+                
+                resultEl.style.display = 'block';
+            } catch (error) {
+                resultEl.className = 'result error';
+                resultEl.innerHTML = `<h3>❌ Network Error</h3><p>Failed to connect to server.</p>`;
+                resultEl.style.display = 'block';
+            }
+            
+            loadingEl.style.display = 'none';
+            submitBtn.disabled = false;
+        });
+
+        // File upload handling
+        const fileInput = document.getElementById('files');
+        const fileList = document.getElementById('fileList');
+        const fileUpload = document.querySelector('.file-upload');
+
+        fileInput.addEventListener('change', updateFileList);
+
+        function updateFileList() {
+            const files = fileInput.files;
+            if (files.length === 0) {
+                fileList.innerHTML = '';
+                return;
+            }
+
+            let html = '<div style="margin-top: 10px;"><strong>Selected files:</strong><ul>';
+            for (let i = 0; i < files.length; i++) {
+                html += `<li>${files[i].name} (${(files[i].size / 1024 / 1024).toFixed(2)} MB)</li>`;
+            }
+            html += '</ul></div>';
+            fileList.innerHTML = html;
+        }
+
+        // Drag and drop
+        fileUpload.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUpload.classList.add('dragover');
+        });
+
+        fileUpload.addEventListener('dragleave', () => {
+            fileUpload.classList.remove('dragover');
+        });
+
+        fileUpload.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUpload.classList.remove('dragover');
+            fileInput.files = e.dataTransfer.files;
+            updateFileList();
+        });
+    </script>
+</body>
+</html>
